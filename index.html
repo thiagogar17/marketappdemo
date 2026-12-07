@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Captions para Instagram</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900 text-white">
+    
+    <div class="container mx-auto px-4 py-12 max-w-4xl">
+        <!-- Header -->
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">
+                ✨ Generador de Captions
+            </h1>
+            <p class="text-gray-400 text-lg">Crea captions creativos para tus publicaciones de Instagram</p>
+        </header>
+
+        <!-- Input Section -->
+        <section class="bg-gray-800/50 backdrop-blur-sm rounded-2xl p-8 mb-8 border border-gray-700">
+            <label for="tema" class="block text-lg font-medium mb-4 text-gray-200">
+                📝 ¿De qué trata tu publicación?
+            </label>
+            <textarea 
+                id="tema" 
+                rows="4" 
+                class="w-full bg-gray-900/70 border border-gray-600 rounded-xl p-4 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none text-base"
+                placeholder="Ej: Un atardecer hermoso en la playa..."
+            ></textarea>
+            
+            <button 
+                id="generarBtn"
+                onclick="generarCaptions()"
+                class="mt-6 w-full bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold py-4 px-8 rounded-xl transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-purple-500/25 flex items-center justify-center gap-2"
+            >
+                <span>🚀</span>
+                <span>Generar Captions</span>
+            </button>
+        </section>
+
+        <!-- Loading Spinner -->
+        <div id="loading" class="hidden text-center py-8">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-purple-500 border-t-transparent"></div>
+            <p class="mt-4 text-gray-400">Generando captions creativos...</p>
+        </div>
+
+        <!-- Results Section -->
+        <section id="results" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 text-center text-gray-200">🎉 Tus Captions</h2>
+            <div id="captionsContainer" class="grid gap-6 md:grid-cols-2">
+                <!-- Captions se insertarán aquí -->
+            </div>
+        </section>
+
+        <!-- Toast notification -->
+        <div id="toast" class="fixed bottom-8 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-6 py-3 rounded-xl shadow-lg transition-all duration-300 opacity-0 pointer-events-none">
+            ✅ ¡Caption copiado al portapapeles!
+        </div>
+    </div>
+
+    <script>
+        // Datos de ejemplo para generar captions variados
+        const emojisPorCategoria = {
+            naturaleza: ['🌿', '🌸', '🌅', '🌊', '🏔️', '🍃', '🌻', '🦋'],
+            viaje: ['✈️', '🧳', '🌴', '🗺️', '🏖️', '🌍', '⛱️', '📸'],
+            comida: ['🍕', '🍜', '🍰', '☕', '🥗', '🍷', '🍴', '😋'],
+            fitness: ['💪', '🏋️', '🏃', '🥦', '🔥', '⚡', '🎯', '💯'],
+            moda: ['👗', '💅', '🛍️', '✨', '💎', '👠', '🎀', '💫'],
+            default: ['✨', '💫', '🔥', '❤️', '🙌', '💖', '🌟', '🎉']
+        };
+
+        const hashtagsBase = [
+            '#instagram', '#instalike', '#photooftheday', '#love', '#beautiful',
+            '#picoftheday', '#followme', '#like4like', '#instagood', '#lifestyle',
+            '#motivation', '#happy', '#fashion', '#nature', '#travel'
+        ];
+
+        function obtenerEmojisRelevantes(tema) {
+            const temaLower = tema.toLowerCase();
+            for (let categoria in emojisPorCategoria) {
+                if (temaLower.includes(categoria)) {
+                    return emojisPorCategoria[categoria];
+                }
+            }
+            return emojisPorCategoria.default;
+        }
+
+        function obtenerHashtagsRelevantes(tema) {
+            const temaLower = tema.toLowerCase();
+            let relevantes = [];
+            
+            if (temaLower.includes('playa') || temaLower.includes('mar') || temaLower.includes('sol')) {
+                relevantes = ['#beach', '#sunset', '#ocean', '#summer', '#beachlife'];
+            } else if (temaLower.includes('comida') || temaLower.includes('comida') || temaLower.includes('cocina')) {
+                relevantes = ['#foodie', '#foodporn', '#yummy', '#delicious', '#cooking'];
+            } else if (temaLower.includes('gimnasio') || temaLower.includes('ejercicio') || temaLower.includes('fitness')) {
+                relevantes = ['#fitness', '#gym', '#workout', '#fit', '#health'];
+            } else if (temaLower.includes('viaje') || temaLower.includes('vacaciones')) {
+                relevantes = ['#travel', '#wanderlust', '#adventure', '#explore', '#vacation'];
+            } else if (temaLower.includes('moda') || temaLower.includes('outfit')) {
+                relevantes = ['#fashion', '#style', '#ootd', '#fashionblogger', '#stylish'];
+            } else {
+                relevantes = ['#instagood', '#photooftheday', '#lifestyle', '#happy', '#beautiful'];
+            }
+            
+            return [...relevantes, ...hashtagsBase.slice(0, 5)].slice(0, 10);
+        }
+
+        function generarCaption(tema, tipo) {
+            const emojis = obtenerEmojisRelevantes(tema);
+            const hashtags = obtenerHashtagsRelevantes(tema);
+            
+            const estructuras = [
+                `¡${tema}! ${emojis[0]} Lo mejor está por llegar ${emojis[1]}\n\nCada día es una nueva oportunidad ${emojis[2]}\n\n${hashtags.slice(0, 8).join(' ')}`,
+                
+                `${emojis[0]} Momento perfecto: ${tema}\n\nLa vida está hecha de estos pequeños instantes ${emojis[1]}${emojis[2]}\n\n${hashtags.slice(2, 10).join(' ')}`,
+                
+                `${emojis[0]} ${emojis[1]} Cuando ${tema.toLowerCase()}...\n\nSabes que encontraste lo que buscabas ${emojis[2]}\n\n${hashtags.slice(1, 9).join(' ')}`,
+                
+                `Haciendo lo que amo: ${tema} ${emojis[0]}${emojis[1]}\n\n${emojis[2]} Creed en el proceso\n\n${hashtags.slice(3, 11).join(' ')}`,
+                
+                `${emojis[0]} Nada como ${tema.toLowerCase()} para empezar el día\n\nGratitud es la actitud ${emojis[1]}${emojis[2]}\n\n${hashtags.slice(0, 7).join(' ')}`,
+                
+                `${tema} ${emojis[0]}\n\nCreando momentos que importan ${emojis[1]}\n\nLa mejor versión de mí ${emojis[2]}\n\n${hashtags.slice(2, 10).join(' ')}`,
+                
+                `${emojis[0]} Así se ve la felicidad: ${tema}\n\nSin filtros, solo momentos reales ${emojis[1]}\n\n${hashtags.slice(1, 8).join(' ')}`,
+                
+                `No necesito mucho... solo ${tema.toLowerCase()} ${emojis[0]}${emojis[1]}\n\nMenos es más ${emojis[2]}\n\n${hashtags.slice(0, 9).join(' ')}`
+            ];
+            
+            return estructuras[tipo % estructuras.length];
+        }
+
+        function generarCaptions() {
+            const tema = document.getElementById('tema').value.trim();
+            
+            if (!tema) {
+                alert('Por favor, escribe un tema para tu publicación');
+                return;
+            }
+            
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const container = document.getElementById('captionsContainer');
+            
+            loading.classList.remove('hidden');
+            results.classList.add('hidden');
+            
+            // Simular delay para mejor UX
+            setTimeout(() => {
+                container.innerHTML = '';
+                
+                // Generar 4 captions únicos
+                for (let i = 0; i < 4; i++) {
+                    const caption = generarCaption(tema, i + Math.floor(Math.random() * 10));
+                    
+                    const card = document.createElement('div');
+                    card.className = 'bg-gray-800/70 backdrop-blur-sm rounded-xl p-6 border border-gray-700 hover:border-purple-500 transition-all duration-300 hover:shadow-lg hover:shadow-purple-500/20';
+                    
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-sm font-medium text-purple-400">Caption #${i + 1}</span>
+                            <button 
+                                onclick="copiarCaption(this, \`${caption.replace(/`/g, '\\`').replace(/\n/g, '\\n')}\`)"
+                                class="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white text-sm font-medium py-2 px-4 rounded-lg transition-all duration-300 transform hover:scale-105 flex items-center gap-2"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+                                </svg>
+                                Copiar
+                            </button>
+                        </div>
+                        <p class="text-gray-300 whitespace-pre-line leading-relaxed">${caption}</p>
+                    `;
+                    
+                    container.appendChild(card);
+                }
+                
+                loading.classList.add('hidden');
+                results.classList.remove('hidden');
+            }, 800);
+        }
+
+        function copiarCaption(button, caption) {
+            const textoLimpio = caption.replace(/\\n/g, '\n').replace(/\\`/g, '`');
+            
+            navigator.clipboard.writeText(textoLimpio).then(() => {
+                // Cambiar texto del botón temporalmente
+                const textoOriginal = button.innerHTML;
+                button.innerHTML = `
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                    ¡Copiado!
+                `;
+                button.classList.remove('from-cyan-500', 'to-blue-500', 'hover:from-cyan-600', 'hover:to-blue-600');
+                button.classList.add('from-green-500', 'to-green-600');
+                
+                // Mostrar toast
+                const toast = document.getElementById('toast');
+                toast.classList.remove('opacity-0', 'pointer-events-none');
+                toast.classList.add('opacity-100');
+                
+                setTimeout(() => {
+                    button.innerHTML = textoOriginal;
+                    button.classList.remove('from-green-500', 'to-green-600');
+                    button.classList.add('from-cyan-500', 'to-blue-500', 'hover:from-cyan-600', 'hover:to-blue-600');
+                    
+                    toast.classList.remove('opacity-100');
+                    toast.classList.add('opacity-0', 'pointer-events-none');
+                }, 2000);
+            }).catch(err => {
+                console.error('Error al copiar:', err);
+                alert('No se pudo copiar el caption');
+            });
+        }
+
+        // Permitir generar con Enter
+        document.getElementById('tema').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                generarCaptions();
+            }
+        });
+    </script>
+</body>
+</html>
